@@ -1,43 +1,39 @@
 # filekiwi-mcp-server
 
-Model Context Protocol (MCP) server for simple and instant file sharing.
-**Input**: file path → **Output**: download link in **seconds** even for **large files**
+Model Context Protocol (MCP) server for [file.kiwi](https://file.kiwi/) E2E encrypted file upload and sharing (**api.file.kiwi v3**).
 
-## Features
+## Tools
 
-- `upload_to_kiwi` tool: Uploads files to [file.kiwi](https://file.kiwi) and returns a shareable URL.
-- E2E encrypted upload via [file.kiwi API](https://file.kiwi/api)
-- No browser required — pure Node.js
-- No file size limit
-- Download link available immediately (downloads proceed even while upload is still in progress)
-- Free download period with automatic file deletion — [details](https://file.kiwi/api)
-
-## Usage
-
-Once the MCP server is connected, you can ask the AI assistant to share files:
-
-- "Share this file: C:\Users\me\report.pdf"
-- "Upload /home/user/photo.png to file.kiwi"
-- "Generate a download link for ./presentation.pptx"
-
-The tool will upload the file and return a shareable link like `https://file.kiwi/abcdef12#secretKey`.
-
+- **`upload_to_kiwi`**: Uploads local files directly to `file.kiwi` via **API v3** and returns a shareable encrypted URL immediately. Requires a one-time **OAuth 2.0 (PKCE)** login.
+- **`create_empty_folder`**: Creates an empty WebFolder link for browser upload — **no authentication required**.
 
 ## Setup
 
-### Test before use
+### 1. Sign in once (required for `upload_to_kiwi`)
+
+Run the one-time OAuth 2.0 (PKCE) browser login:
 
 ```bash
-npx -y @file-kiwi/filekiwi-mcp-server "C:\User\your_file.ext"
+npx -y @file-kiwi/filekiwi-mcp-server login
+# or
+npx -y @file-kiwi/node login
 ```
 
-### Claude Code (CLI)
+Credentials are stored locally in `~/.config/filekiwi/auth.json` and refreshed automatically. You can revoke access anytime in **file.kiwi Dashboard → Settings**.
+
+### 2. Test before connecting to an AI client
+
+```bash
+npx -y @file-kiwi/filekiwi-mcp-server "C:\Users\me\your_file.ext"
+```
+
+### 3. Add to Claude Code (CLI)
 
 ```bash
 claude mcp add filekiwi -- npx -y @file-kiwi/filekiwi-mcp-server
 ```
 
-### Claude Desktop / Other MCP Clients
+### 4. Add to Claude Desktop / Other MCP Clients
 
 ```json
 {
@@ -50,32 +46,22 @@ claude mcp add filekiwi -- npx -y @file-kiwi/filekiwi-mcp-server
 }
 ```
 
-### File Access
+## Limits
 
-Some environments (e.g. Claude Desktop) restrict local file system access by default. In that case, the AI may not be able to read file paths on your machine. To enable it, add the [filesystem MCP server](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem):
+Standard email-verified `file.kiwi` member limits for API v3 direct uploads:
 
-```json
-{
-  "mcpServers": {
-    "filekiwi": {
-      "command": "npx",
-      "args": ["-y", "@file-kiwi/filekiwi-mcp-server"]
-    },
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/username"]
-    }
-  }
-}
-```
+- **50 folders / day** (UTC)
+- **100 files / day** (UTC, up to 10 files per folder)
+- **No total size limit** (up to 999 GiB per file)
+- Allowed file types match logged-in web uploads on `file.kiwi`.
+- Need higher daily limits? Email **[api@file.kiwi](mailto:api@file.kiwi)** with your account email and intended use.
 
-### FAQ
+## FAQ
 
-#### NO AUTHENTICATION or API KEY required?
-No. Not at all.
+### Why is OAuth 2.0 login required for direct uploads?
 
-#### File deletion
-Files are automatically deleted after 90 hours. See [API docs](https://file.kiwi/api) for details.
+To prevent automated abuse while keeping all file types available (matching web login), direct file uploads on `api.file.kiwi` v3 require signing in once with your `file.kiwi` account via OAuth 2.0 (PKCE). Creating an empty WebFolder for browser upload (`create_empty_folder`) does not require authentication.
 
-#### Is it free?
-Yes, free for any size. There is a free download period per file — see [API docs](https://file.kiwi/api).
+### File deletion
+
+Files are automatically deleted after 90 hours. See [API docs](https://file.kiwi/api) for full details.
